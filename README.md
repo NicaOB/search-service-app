@@ -15,7 +15,14 @@ No es necesario instalar Node.js, MongoDB ni Elasticsearch por separado.
 
 ## 1. Abrir el proyecto
 
-Descargá el proyecto completo y abrí una terminal en la carpeta que contiene este README. Deben encontrarse juntos:
+Cloná el repositorio y entrá en su carpeta:
+
+```sh
+git clone https://github.com/NicaOB/search-service-app.git
+cd search-service-app
+```
+
+El frontend y el backend están incluidos como carpetas normales; no se necesitan comandos de submódulos. Deben encontrarse juntos:
 
 ```text
 compose.yaml
@@ -25,7 +32,7 @@ search-service-backend/
 search-service-frontend/
 ```
 
-**Ejecutá todos los comandos siguientes desde esa carpeta raíz.** Si las aplicaciones se entregan como repositorios separados, también se necesitan los archivos de la raíz.
+**Ejecutá todos los comandos siguientes desde esa carpeta raíz.**
 
 ## 2. Preparar la configuración
 
