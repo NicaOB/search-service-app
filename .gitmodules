@@ -1,0 +1,6 @@
+[submodule "search-service-backend"]
+	path = search-service-backend
+	url = https://github.com/NicaOB/search-service.git
+[submodule "search-service-frontend"]
+	path = search-service-frontend
+	url = https://github.com/NicaOB/search-service-frontend.git

@@ -1,0 +1,8 @@
+name: search-service-setup
+services:
+  setup:
+    image: node:24-bookworm-slim
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace
+    entrypoint: ["node", "/workspace/deployment/setup.mjs"]

@@ -1,0 +1,91 @@
+name: search-service-evaluation
+
+services:
+  mongodb:
+    image: mongo:8.0
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "true"
+      xpack.security.enrollment.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.transport.ssl.enabled: "false"
+      ELASTIC_PASSWORD: ${ELASTICSEARCH_PASSWORD:?Ejecutar el asistente de configuración}
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    mem_limit: 1g
+    ports:
+      - "127.0.0.1:${ELASTICSEARCH_PORT:-9200}:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent --user elastic:$$ELASTIC_PASSWORD 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' > /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 18
+      start_period: 30s
+
+  backend:
+    build: ./search-service-backend
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      MONGODB_URI: mongodb://mongodb:27017/search_service_evaluation
+      FRONTEND_URL: http://localhost:${FRONTEND_PORT:-3001}
+      AUTH0_DOMAIN: ${AUTH0_DOMAIN:?Completar AUTH0_DOMAIN en .env}
+      AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:?Completar AUTH0_AUDIENCE en .env}
+      API_KEY_ENCRYPTION_KEY: ${API_KEY_ENCRYPTION_KEY:?Ejecutar el asistente de configuración}
+      ELASTICSEARCH_NODE: http://elasticsearch:9200
+      ELASTICSEARCH_USERNAME: elastic
+      ELASTICSEARCH_PASSWORD: ${ELASTICSEARCH_PASSWORD:?Ejecutar el asistente de configuración}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3000}:3000"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      # La ruta está protegida: 401 confirma que NestJS está atendiendo solicitudes.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.status===401?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  frontend:
+    build: ./search-service-frontend
+    init: true
+    environment:
+      AUTH0_DOMAIN: ${AUTH0_DOMAIN:?Completar AUTH0_DOMAIN en .env}
+      AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID:?Completar AUTH0_CLIENT_ID en .env}
+      AUTH0_CLIENT_SECRET: ${AUTH0_CLIENT_SECRET:?Completar AUTH0_CLIENT_SECRET en .env}
+      AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:?Completar AUTH0_AUDIENCE en .env}
+      AUTH0_SECRET: ${AUTH0_SECRET:?Ejecutar el asistente de configuración}
+      APP_BASE_URL: http://localhost:${FRONTEND_PORT:-3001}
+      API_URL: http://backend:3000
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3001}:3001"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  mongodb-data:
+  elasticsearch-data:
